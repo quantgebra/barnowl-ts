@@ -1,14 +1,23 @@
-# BarnOwl
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/barnowl-wordmark-dark.svg">
+    <img src="./docs/images/barnowl-wordmark-light.svg" alt="BarnOwl" width="360">
+  </picture>
+</p>
 
-**Layered authentication, role-based access control, and Express 5 request gates for self-hosted MikroORM TypeScript servers.**
+<h3 align="center">Layered authentication, role-based access control, and Express 5 request gates for self-hosted MikroORM TypeScript servers</h3>
 
-BarnOwl gives self-hosted TypeScript backends a complete, auditable identity stack inside their existing SQLite or PostgreSQL database: local argon2id accounts with single-use invite bootstrap, OpenID Connect (PKCE) relying-party flows with dry-run claim inspection, product-prefixed SHA-256 API keys, role and OIDC-group mappings, and route-separated Express 5 request gates. It eliminates external identity brokers, separate session caches, proxy gateways, and unrevocable JWT pipelines while keeping sessions immediately revocable on the next request.
+<p align="center">
+  Local Argon2id · OpenID Connect (PKCE) · Prefixed API Keys · Role &amp; Group Mapping · Audit Trail
+</p>
 
-<br>
-
-[**Quick Start**](#quick-start) · [**Why BarnOwl**](#why-barnowl) · [**Concepts**](#concepts) · [**Features**](#features) · [**AI & Agent Skills**](#ai-and-mcp-integration) · [**Packages**](#repository-structure) · [**Development**](#local-development)
-
-<p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/@quantgebra/barnowl-auth">
+    <img src="https://img.shields.io/npm/v/@quantgebra/barnowl-auth?label=npm&logo=npm&logoColor=white" alt="npm version">
+  </a>
+  <a href="https://github.com/quantgebra/barnowl-ts/actions/workflows/ci-and-publish.yaml">
+    <img src="https://img.shields.io/github/actions/workflow/status/quantgebra/barnowl-ts/ci-and-publish.yaml?branch=main&label=CI&logo=githubactions&logoColor=white" alt="CI Status">
+  </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/license-Apache--2.0-blue?logo=apache&logoColor=white" alt="Apache-2.0 License">
   </a>
@@ -18,7 +27,52 @@ BarnOwl gives self-hosted TypeScript backends a complete, auditable identity sta
   <img src="https://img.shields.io/badge/MikroORM-7.x-EE342F" alt="MikroORM 7.x">
   <img src="https://img.shields.io/badge/SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="SQLite | PostgreSQL">
   <img src="https://img.shields.io/badge/AI-Agent%20Skill-7C3AED" alt="Bundled AI Agent Skill">
-  <img src="https://img.shields.io/badge/status-active-brightgreen" alt="Status: Active">
+</p>
+
+<p align="center">
+  <a href="#about-barnowl"><strong>About BarnOwl</strong></a>
+  ·
+  <a href="#who-barnowl-is-for"><strong>Who BarnOwl is for</strong></a>
+  ·
+  <a href="#why-barnowl"><strong>Why BarnOwl</strong></a>
+  ·
+  <a href="#concepts"><strong>Concepts</strong></a>
+  ·
+  <a href="#features"><strong>Features</strong></a>
+  ·
+  <a href="#ai-and-mcp-integration"><strong>AI and MCP integration</strong></a>
+  ·
+  <a href="#quick-start"><strong>Quick Start</strong></a>
+  ·
+  <a href="#configuration"><strong>Configuration</strong></a>
+  ·
+  <a href="#repository-structure"><strong>Repository Structure</strong></a>
+  ·
+  <a href="#technology-stack"><strong>Technology Stack</strong></a>
+  ·
+  <a href="#local-development"><strong>Local Development</strong></a>
+  ·
+  <a href="#versioning"><strong>Versioning</strong></a>
+  ·
+  <a href="#project-status"><strong>Project Status</strong></a>
+  ·
+  <a href="#roadmap"><strong>Roadmap</strong></a>
+  ·
+  <a href="#contributing"><strong>Contributing</strong></a>
+  ·
+  <a href="#licensing"><strong>Licensing</strong></a>
+  ·
+  <a href="#security"><strong>Security</strong></a>
+  ·
+  <a href="#links"><strong>Links</strong></a>
+</p>
+
+<p align="center">
+  <img src="./docs/images/barnowl-architecture-overview.png" alt="BarnOwl — Route-separated Express 5 gates and revocable identity inside your MikroORM database" width="1440" style="max-width: 100%;">
+</p>
+
+<p align="center">
+  BarnOwl gives self-hosted TypeScript backends a complete, auditable identity stack inside their existing SQLite or PostgreSQL database: local argon2id accounts with single-use invite bootstrap, OpenID Connect (PKCE) relying-party flows with dry-run claim inspection, product-prefixed SHA-256 API keys, role and OIDC-group mappings, and route-separated Express 5 request gates. It eliminates external identity brokers, separate session caches, proxy gateways, and unrevocable JWT pipelines while keeping sessions immediately revocable on the next request.
 </p>
 
 ---
@@ -138,18 +192,17 @@ The skill gives assistants concrete implementation patterns and guardrails for:
 Expose the skill in a downstream repository or user-wide skill directory by symlinking or copying [`skills/barnowl-ts`](./skills/barnowl-ts):
 
 ```bash
-# Workspace-level installation (e.g., Claude Code / Antigravity / Cursor)
+# Workspace-level installation (Claude Code / Antigravity / Cursor)
 mkdir -p .claude/skills
-cp -R node_modules/@quantgebra/../skills/barnowl-ts .claude/skills/barnowl-ts 2>/dev/null || \
-  ln -s /path/to/barnowl-ts/skills/barnowl-ts .claude/skills/barnowl-ts
+ln -s /path/to/barnowl-ts/skills/barnowl-ts .claude/skills/barnowl-ts
 
-# User-global installation (Antigravity / Gemini CLI / Codex)
+# User-global installation (Antigravity / Gemini CLI)
 ln -s /path/to/barnowl-ts/skills/barnowl-ts ~/.gemini/config/skills/barnowl-ts
 ```
 
 ## Quick Start
 
-> **Note:** BarnOwl packages deliberately export zero barrel files. Always import each class, type, schema, or module directly from its subpath (for example, `@quantgebra/barnowl-auth/AuthService.js`).
+> **No barrel files:** BarnOwl packages deliberately export zero barrel files. Always import each class, type, schema, or module directly from its subpath (for example, `@quantgebra/barnowl-auth/AuthService.js`).
 
 ### 1. Install the packages
 
@@ -387,7 +440,7 @@ const oidcLoginFlow: OidcLoginFlow = new OidcLoginFlow(
     oidcProviders,
     oidcAuthentication,
     sessionCookie,
-    "/auth/oidc",                  // mounts callback at /auth/oidc/:provider/callback
+    "/auth/oidc",                    // mounts callback at /auth/oidc/:provider/callback
     "https://artifacts.example.com", // canonical external origin for redirects & callback URLs
 );
 ```
@@ -430,7 +483,8 @@ barnowl-ts/
 │   ├── src/                     # RequestEntityManagers, SessionCookie, LoginSessionGate, ApiKeyGate, OidcLoginFlow
 │   └── tests/                   # Express 5 gate, cookie, and OIDC flow behavior suites
 ├── docs/
-│   └── auth.md                  # Architecture reference & Mermaid sequence diagrams
+│   ├── auth.md                  # Architecture reference & Mermaid sequence diagrams
+│   └── images/                  # Light/dark SVG wordmarks & Retina architecture overview diagram
 ├── scripts/
 │   ├── ci-publish-npm.mjs       # GitHub Actions SemVer/dev stamping & npm --provenance publisher
 │   └── rewrite-dist-imports.mjs # Rewrites .ts relative imports to .js in compiled dist/ output
@@ -510,7 +564,7 @@ Database schema evolution across versions is managed through `AuthMigrations.run
 
 ## Project Status
 
-BarnOwl is in **active development (`0.1.0`)** and powers authentication, RBAC, and HTTP request gating in Quantgebra's self-hosted TypeScript servers.
+BarnOwl is in **active development (`0.1.0`)** and powers authentication, RBAC, and HTTP request gating in self-hosted TypeScript servers.
 
 **Upgrade expectations:**
 - Always execute `await AuthMigrations.run(orm.em.getConnection(), dialect, targetSchema)` at server startup *before* `await orm.schema.update()` so non-trivial table transitions (such as primary-key restructures) apply cleanly and idempotently.
@@ -555,11 +609,13 @@ BarnOwl is licensed under the **Apache License, Version 2.0**. You may freely us
 
 ## Links
 
+- **GitHub Repository & Releases:** [`github.com/quantgebra/barnowl-ts`](https://github.com/quantgebra/barnowl-ts) · [Releases](https://github.com/quantgebra/barnowl-ts/releases)
+- **npm Registry:** [`@quantgebra/barnowl-auth`](https://www.npmjs.com/package/@quantgebra/barnowl-auth) · [`@quantgebra/barnowl-rbac`](https://www.npmjs.com/package/@quantgebra/barnowl-rbac) · [`@quantgebra/barnowl-http`](https://www.npmjs.com/package/@quantgebra/barnowl-http)
+- **Package Documentation:** [`@quantgebra/barnowl-auth`](./barnowl-auth/README.md) · [`@quantgebra/barnowl-rbac`](./barnowl-rbac/README.md) · [`@quantgebra/barnowl-http`](./barnowl-http/README.md)
 - **Architecture & Sequence Diagrams:** [`docs/auth.md`](./docs/auth.md)
 - **Interactive OIDC Sign-In Reference:** [`barnowl-auth/docs/oidc-sign-in.html`](./barnowl-auth/docs/oidc-sign-in.html)
 - **Bundled AI Agent Skill:** [`skills/barnowl-ts/SKILL.md`](./skills/barnowl-ts/SKILL.md)
-- **Package Documentation:** [`@quantgebra/barnowl-auth`](./barnowl-auth/README.md) · [`@quantgebra/barnowl-rbac`](./barnowl-rbac/README.md) · [`@quantgebra/barnowl-http`](./barnowl-http/README.md)
-- **npm Registry:** [`@quantgebra/barnowl-auth`](https://www.npmjs.com/package/@quantgebra/barnowl-auth) · [`@quantgebra/barnowl-rbac`](https://www.npmjs.com/package/@quantgebra/barnowl-rbac) · [`@quantgebra/barnowl-http`](https://www.npmjs.com/package/@quantgebra/barnowl-http)
-- **GitHub Repository & Releases:** [`github.com/quantgebra/barnowl-ts`](https://github.com/quantgebra/barnowl-ts) · [Releases](https://github.com/quantgebra/barnowl-ts/releases)
 
-Copyright © Quantgebra. Released under the [Apache-2.0 License](./LICENSE).
+---
+
+Copyright © 2026 Quantelligence Inc.
