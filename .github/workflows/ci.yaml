@@ -1,0 +1,68 @@
+name: CI and Publish to PackRat
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (typecheck, depcruise, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Enable Corepack and pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Configure PackRat npm registry
+        uses: quantgebra/yarddog-workflows/.github/actions/setup-packrat-npm@main
+        with:
+          packrat-url: ${{ secrets.PACKRAT_URL }}
+          packrat-api-key: ${{ secrets.PACKRAT_API_KEY }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and enforce dependency rules
+        run: pnpm run check
+
+      - name: Run behavior tests
+        run: pnpm test
+
+      - name: Build distributable packages
+        run: pnpm run build
+
+  publish-packages:
+    name: Publish packages to PackRat
+    needs:
+      - verify
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    uses: quantgebra/yarddog-workflows/.github/workflows/publish-packages.yaml@main
+    with:
+      packages: "barnowl-auth barnowl-http barnowl-rbac"
+      version_manifest: "barnowl-auth/package.json"
+    secrets:
+      PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
+      PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}

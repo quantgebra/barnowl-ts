@@ -1,0 +1,30 @@
+name: Promote Release to Public npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact SemVer version in PackRat to promote to npmjs.org (e.g. 0.1.14).
+        required: true
+        type: string
+      dist_tag:
+        description: Public npm dist-tag to assign.
+        required: false
+        type: string
+        default: "latest"
+
+permissions:
+  contents: write
+  id-token: write
+  packages: write
+
+jobs:
+  promote:
+    uses: quantgebra/yarddog-workflows/.github/workflows/promote-release.yaml@main
+    with:
+      version: ${{ inputs.version }}
+      dist_tag: ${{ inputs.dist_tag }}
+      packages: "@quantgebra/barnowl-auth @quantgebra/barnowl-http @quantgebra/barnowl-rbac"
+    secrets:
+      PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
+      PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}

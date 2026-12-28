@@ -15,8 +15,8 @@
   <a href="https://www.npmjs.com/package/@quantgebra/barnowl-auth">
     <img src="https://img.shields.io/npm/v/@quantgebra/barnowl-auth?label=npm&logo=npm&logoColor=white" alt="npm version">
   </a>
-  <a href="https://github.com/quantgebra/barnowl-ts/actions/workflows/ci-and-publish.yaml">
-    <img src="https://img.shields.io/github/actions/workflow/status/quantgebra/barnowl-ts/ci-and-publish.yaml?branch=main&label=CI&logo=githubactions&logoColor=white" alt="CI Status">
+  <a href="https://github.com/quantgebra/barnowl-ts/actions/workflows/ci.yaml">
+    <img src="https://img.shields.io/github/actions/workflow/status/quantgebra/barnowl-ts/ci.yaml?branch=main&label=CI&logo=githubactions&logoColor=white" alt="CI Status">
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/license-Apache--2.0-blue?logo=apache&logoColor=white" alt="Apache-2.0 License">
