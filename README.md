@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/images/barnowl-wordmark-dark.svg">
-    <img src="./docs/images/barnowl-wordmark-light.svg" alt="BarnOwl" width="360">
+    <img src="./docs/images/barnowl-wordmark-light.svg" alt="BarnOwl" width="390">
   </picture>
 </p>
 
