@@ -25,6 +25,7 @@ jobs:
       version: ${{ inputs.version }}
       dist_tag: ${{ inputs.dist_tag }}
       packages: "@quantgebra/barnowl-auth @quantgebra/barnowl-http @quantgebra/barnowl-rbac"
+      packrat_url: ${{ vars.PACKRAT_URL }}
     secrets:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
       PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}

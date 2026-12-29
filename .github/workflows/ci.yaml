@@ -39,7 +39,7 @@ jobs:
       - name: Configure PackRat npm registry
         uses: quantgebra/yarddog-workflows/.github/actions/setup-packrat-npm@main
         with:
-          packrat-url: ${{ secrets.PACKRAT_URL }}
+          packrat-url: ${{ vars.PACKRAT_URL || secrets.PACKRAT_URL }}
           packrat-api-key: ${{ secrets.PACKRAT_API_KEY }}
 
       - name: Install dependencies
@@ -63,6 +63,7 @@ jobs:
     with:
       packages: "barnowl-auth barnowl-http barnowl-rbac"
       version_manifest: "barnowl-auth/package.json"
+      packrat_url: ${{ vars.PACKRAT_URL }}
     secrets:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
       PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
