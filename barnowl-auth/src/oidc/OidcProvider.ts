@@ -112,7 +112,8 @@ export class OidcProvider {
         }
 
         const email: string | undefined = claimPathsModule.claimText(claims, paths.email);
-        const username: string = claimPathsModule.claimText(claims, paths.username) ?? email ?? subject;
+        const preferredUsername: string | undefined = claimPathsModule.claimText(claims, "preferred_username");
+        const username: string = claimPathsModule.claimText(claims, paths.username) ?? email ?? preferredUsername ?? subject;
         const result: ExternalIdentity = {
             issuer: this.settings.issuer,
             subject,

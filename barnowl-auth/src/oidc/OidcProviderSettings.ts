@@ -15,7 +15,7 @@ const RESERVED_PROVIDER_NAMES: ReadonlySet<string> = new Set([
 // inside claims, separated by dots.
 const ClaimPathsJsonSchema = z.strictObject({
     groups: z.string().trim().min(1).default("groups"),
-    username: z.string().trim().min(1).default("preferred_username"),
+    username: z.string().trim().min(1).default("email"),
     name: z.string().trim().min(1).default("name"),
     email: z.string().trim().min(1).default("email"),
 });

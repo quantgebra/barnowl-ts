@@ -57,7 +57,7 @@ async function aProviderHasDefaultsAndItsSecretApart(): Promise<void> {
     assert.deepEqual(withoutSecret.scopes, ["openid", "profile", "email"]);
     assert.deepEqual(withoutSecret.authorizeParameters, {});
     assert.equal(withoutSecret.claims.groups, "https://example.test/roles");
-    assert.equal(withoutSecret.claims.username, "preferred_username");
+    assert.equal(withoutSecret.claims.username, "email");
     assert.equal(withoutSecret.isInsecureHttpAllowed, false);
     await assert.rejects(
         new OidcProvider(withoutSecret).check(),

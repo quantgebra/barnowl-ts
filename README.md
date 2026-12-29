@@ -131,7 +131,7 @@ BarnOwl trades stateless multi-region JWT verification for single-query database
 
 | Concept | What it is |
 | :--- | :--- |
-| **`UserRecord` (`(issuer, subject)`)** | An identity vouched for by `"local"` (argon2id password account), `"service"` (passwordless automation account), or an OIDC provider's issuer URL (`sub` claim). Distinct issuers never merge by email. |
+| **`UserRecord` (`(issuer, subject)`)** | An identity vouched for by `"local"` (argon2id password account), `"service"` (passwordless automation account), or an OIDC provider's issuer URL (`sub` claim). Usernames default to email addresses on OIDC (`claims.username="email"`, falling back to `preferred_username` and `sub`) and accept email addresses or short handles (like `admin` or `ci`) locally, while distinct issuers never merge by email. |
 | **`LoginSessionRecord`** | A revocable browser login stored in `app_login_session` with a UUID `id`, SHA-256 `tokenHash` (raw 32-byte token lives only in the `HttpOnly` cookie), per-session `csrfToken`, login-time OIDC group snapshot, and optional client `address` / `userAgent`. |
 | **`ApiKeyRecord`** | A product-prefixed bearer credential (e.g., `app_...`, `yd_...`, `pr_...`) stored as a SHA-256 `tokenHash` with a 5-character display prefix, optional expiry (up to 3,650 days), debounced `lastUsedAt`, and optional `isReadOnly` permission cap. |
 | **`InviteRecord`** | A single-use hashed token issued for new local accounts (7-day expiry) or password resets (24-hour expiry), including automatic first-administrator bootstrap when no active local user exists. |

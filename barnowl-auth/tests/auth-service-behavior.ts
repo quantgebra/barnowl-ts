@@ -174,8 +174,11 @@ test("an invitation makes an account with no password until accepted, and then l
         await fixture.entry.acceptInvite(mailedToken, PASSWORD);
 
         const byMail: LoginSessionRecord = await fixture.entry.login("FRANK.DOE+yd@example.com", PASSWORD, "10.0.0.1");
+        const authenticatedMailUser: UserRecord | null = await fixture.entry.authenticate(byMail.token);
 
-        assert.equal((await fixture.entry.authenticate(byMail.token))?.username, "frank.doe+yd@example.com");
+        assert.equal(authenticatedMailUser?.username, "frank.doe+yd@example.com");
+        assert.equal(authenticatedMailUser?.email, "frank.doe+yd@example.com");
+        assert.equal(fixture.administrator.email, null);
     }
     finally {
         await fixture.database.close();

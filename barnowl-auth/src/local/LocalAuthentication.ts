@@ -99,6 +99,24 @@ export class LocalAuthentication {
     // the generic refusal shown for every wrong username, wrong password, or disabled account
     private static readonly INVALID_CREDENTIALS_MESSAGE: string = "The user name or the password is not right.";
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // returns the normalized username as an email address when it has a non-empty local part and domain around "@"
+    private static emailFromUserName(username: string): string | null {
+        let result: string | null = null;
+        const parts: string[] = username.split("@");
+
+        if (parts.length === 2) {
+            const localPart: string = parts[0] ?? "";
+            const domainPart: string = parts[1] ?? "";
+
+            if (localPart !== "" && domainPart !== "" && !domainPart.startsWith(".") && !domainPart.endsWith(".")) {
+                result = username;
+            }
+        }
+
+        return result;
+    }
+
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
@@ -567,7 +585,7 @@ export class LocalAuthentication {
                 subject: id,
                 username,
                 displayName: displayName.trim() || username,
-                email: null,
+                email: LocalAuthentication.emailFromUserName(username),
                 isDisabled: false,
                 createdAt: new Date(),
             },
