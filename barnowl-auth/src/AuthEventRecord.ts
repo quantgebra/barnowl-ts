@@ -18,6 +18,7 @@ export type AuthEventKind =
     | "invite-accepted"
     | "password-changed"
     | "key-created"
+    | "key-rotated"
     | "key-revoked"
     | "provider-created"
     | "provider-changed"
@@ -33,6 +34,7 @@ export type AuthEventDetail = {
     keyId?: string;
     keyName?: string;
     keyPrefix?: string;
+    previousKeyPrefix?: string;
     isReadOnly?: boolean;
     sessionId?: string;
     lockedScope?: "username" | "address";

@@ -432,3 +432,186 @@ test("api keys use the configured product prefix, recognize accounts, record eve
         await database.close();
     }
 });
+
+test("rotating an api key replaces its secret in place, preserves id and ceiling, and resets expiry", async () => {
+    const database: TestDatabase = await TestDatabase.open();
+
+    try {
+        const world: World = openOn(database);
+        const packratKeys: ApiKeyAuthentication = new ApiKeyAuthentication("pr_");
+        const recognizePackrat: (token: string) => Promise<UserRecord | null> = async (token: string) => inTransaction(
+            world,
+            (entityManager: EntityManager) => packratKeys.authenticate(entityManager, token),
+        );
+
+        const administrator: UserRecord = await inTransaction(
+            world,
+            (entityManager: EntityManager) => testUsersModule.createLocalUser(entityManager, "root"),
+        );
+        const member: UserRecord = await inTransaction(
+            world,
+            (entityManager: EntityManager) => testUsersModule.createLocalUser(entityManager, "alice"),
+        );
+        const serviceAccount: UserRecord = await inTransaction(
+            world,
+            (entityManager: EntityManager) => UserRecord.createServiceAccount(
+                entityManager,
+                {
+                    username: "ci-runner",
+                    displayName: "CI Runner",
+                },
+            ),
+        );
+
+        const initialServiceKey: NewApiKey = await inTransaction(
+            world,
+            async (entityManager: EntityManager): Promise<NewApiKey> => packratKeys.create(
+                entityManager,
+                administrator,
+                serviceAccount,
+                {
+                    name: "ci-deploy",
+                    expiresInDays: 90,
+                    isReadOnly: true,
+                },
+            ),
+        );
+        const initialMemberKey: NewApiKey = await inTransaction(
+            world,
+            async (entityManager: EntityManager): Promise<NewApiKey> => packratKeys.create(
+                entityManager,
+                member,
+                member,
+                {
+                    name: "alice-cli",
+                    expiresInDays: null,
+                    isReadOnly: false,
+                },
+            ),
+        );
+
+        assert.equal((await recognizePackrat(initialServiceKey.token))?.id, serviceAccount.id);
+        assert.equal((await recognizePackrat(initialMemberKey.token))?.id, member.id);
+
+        // rewind timestamps on the 90-day key so it appears already expired before rotation
+        await inTransaction(
+            world,
+            async (entityManager: EntityManager): Promise<void> => {
+                const stored: ApiKeyRecord | null = await ApiKeyRecord.findById(
+                    entityManager,
+                    initialServiceKey.key.id,
+                );
+
+                assert.ok(stored !== null);
+                const hundredDaysAgo: Date = new Date(Date.now() - 100 * 24 * 3600 * 1000);
+                const tenDaysAgo: Date = new Date(Date.now() - 10 * 24 * 3600 * 1000);
+
+                stored.createdAt = hundredDaysAgo;
+                stored.expiresAt = tenDaysAgo;
+            },
+        );
+        assert.equal(await recognizePackrat(initialServiceKey.token), null);
+
+        // rotating without an explicit expiresInDays preserves id, name, owner, ceiling, and the 90-day duration
+        const rotatedServiceKey: NewApiKey = await inTransaction(
+            world,
+            async (entityManager: EntityManager): Promise<NewApiKey> => {
+                const stored: ApiKeyRecord | null = await ApiKeyRecord.findById(
+                    entityManager,
+                    initialServiceKey.key.id,
+                );
+                const owner: UserRecord | null = await UserRecord.findById(entityManager, serviceAccount.id);
+
+                assert.ok(stored !== null);
+                assert.ok(owner !== null);
+
+                return packratKeys.rotate(entityManager, administrator, owner, stored);
+            },
+        );
+
+        assert.equal(rotatedServiceKey.key.id, initialServiceKey.key.id);
+        assert.equal(rotatedServiceKey.key.name, "ci-deploy");
+        assert.equal(rotatedServiceKey.key.isReadOnly, true);
+        assert.equal(rotatedServiceKey.key.lastUsedAt, null);
+        assert.notEqual(rotatedServiceKey.token, initialServiceKey.token);
+        assert.equal(rotatedServiceKey.key.lifetimeDays(ApiKeyAuthentication.MAXIMUM_DAYS), 90);
+        assert.equal(await recognizePackrat(initialServiceKey.token), null);
+        assert.equal((await recognizePackrat(rotatedServiceKey.token))?.id, serviceAccount.id);
+
+        // rotating a non-expiring personal key keeps it non-expiring unless overridden, and refuses another human
+        await assert.rejects(
+            inTransaction(
+                world,
+                async (entityManager: EntityManager): Promise<NewApiKey> => {
+                    const stored: ApiKeyRecord | null = await ApiKeyRecord.findById(
+                        entityManager,
+                        initialMemberKey.key.id,
+                    );
+                    const owner: UserRecord | null = await UserRecord.findById(entityManager, member.id);
+
+                    assert.ok(stored !== null);
+                    assert.ok(owner !== null);
+
+                    return packratKeys.rotate(entityManager, administrator, owner, stored);
+                },
+            ),
+            /only be rotated for yourself, or for a service account/,
+        );
+
+        const rotatedMemberKey: NewApiKey = await inTransaction(
+            world,
+            async (entityManager: EntityManager): Promise<NewApiKey> => {
+                const stored: ApiKeyRecord | null = await ApiKeyRecord.findById(
+                    entityManager,
+                    initialMemberKey.key.id,
+                );
+                const owner: UserRecord | null = await UserRecord.findById(entityManager, member.id);
+
+                assert.ok(stored !== null);
+                assert.ok(owner !== null);
+
+                return packratKeys.rotate(entityManager, owner, owner, stored);
+            },
+        );
+
+        assert.equal(rotatedMemberKey.key.id, initialMemberKey.key.id);
+        assert.equal(rotatedMemberKey.key.expiresAt, null);
+        assert.equal(await recognizePackrat(initialMemberKey.token), null);
+        assert.equal((await recognizePackrat(rotatedMemberKey.token))?.id, member.id);
+
+        // explicit expiresInDays override (including null to remove expiration) works cleanly
+        const overriddenServiceKey: NewApiKey = await inTransaction(
+            world,
+            async (entityManager: EntityManager): Promise<NewApiKey> => {
+                const stored: ApiKeyRecord | null = await ApiKeyRecord.findById(
+                    entityManager,
+                    initialServiceKey.key.id,
+                );
+                const owner: UserRecord | null = await UserRecord.findById(entityManager, serviceAccount.id);
+
+                assert.ok(stored !== null);
+                assert.ok(owner !== null);
+
+                return packratKeys.rotate(
+                    entityManager,
+                    administrator,
+                    owner,
+                    stored,
+                    { expiresInDays: 365 },
+                );
+            },
+        );
+
+        assert.equal(overriddenServiceKey.key.lifetimeDays(ApiKeyAuthentication.MAXIMUM_DAYS), 365);
+
+        const events: AuthEventRecord[] = await AuthEventRecord.listRecent(world.entityManager.fork());
+        const rotatedEvents: AuthEventRecord[] = events.filter((event) => event.kind === "key-rotated");
+
+        assert.equal(rotatedEvents.length, 3);
+        assert.equal(typeof rotatedEvents[0]?.detail.previousKeyPrefix, "string");
+        assert.equal(rotatedEvents[0]?.detail.keyId !== undefined, true);
+    }
+    finally {
+        await database.close();
+    }
+});

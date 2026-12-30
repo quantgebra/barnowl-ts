@@ -20,6 +20,12 @@ export type ApiKeyRequest = {
 };
 
 // =====================================================================================================================
+// optional lifetime override when rotating an existing api key; omit expiresInDays to preserve its previous duration
+export type ApiKeyRotateOptions = {
+    expiresInDays?: number | null;
+};
+
+// =====================================================================================================================
 // a key that was just made: the secret, which is shown once and is not kept, and the record that is kept
 export type NewApiKey = {
     token: string;
@@ -123,6 +129,66 @@ export class ApiKeyAuthentication {
                     keyPrefix: key.prefix,
                     isReadOnly: key.isReadOnly,
                 },
+            },
+        );
+
+        const result: NewApiKey = {
+            token,
+            key,
+        };
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // replaces an existing key's secret in place without changing its id, name, owner, or read-only ceiling, so audit
+    // references stay linked while the previous secret stops working immediately. When options.expiresInDays is
+    // omitted, a key that had an expiry rolls forward by its previous whole-day lifetime and a non-expiring key stays
+    // non-expiring.
+    public rotate(
+        entityManager: EntityManager,
+        actingUser: UserRecord,
+        owner: UserRecord,
+        key: ApiKeyRecord,
+        options: ApiKeyRotateOptions = {},
+    ): NewApiKey {
+        if (key.userId !== owner.id) {
+            throw new AuthError("invalid_request", "The API key does not belong to the specified owner.");
+        }
+
+        const isOwn: boolean = owner.id === actingUser.id;
+        const isServiceAccount: boolean = owner.issuer === UserRecord.SERVICE_ISSUER;
+
+        if (!isOwn && !isServiceAccount) {
+            throw new AuthError("forbidden", "A key may only be rotated for yourself, or for a service account.");
+        }
+
+        if (owner.isDisabled) {
+            throw new AuthError("invalid_request", "The account is disabled, so a key for it would not work.");
+        }
+
+        const now: Date = new Date();
+        let effectiveDays: number | null;
+
+        if (options.expiresInDays !== undefined) {
+            effectiveDays = options.expiresInDays;
+        }
+        else {
+            effectiveDays = key.lifetimeDays(ApiKeyAuthentication.MAXIMUM_DAYS);
+        }
+
+        const expiresAt: Date | null = this.expiryAfter(effectiveDays, now);
+        const token: string = this.prefix + tokenSecretsModule.newToken();
+        const prefixLength: number = this.prefix.length + ApiKeyAuthentication.SHOWN_CHARACTER_COUNT;
+
+        key.rotate(
+            entityManager,
+            {
+                tokenHash: tokenSecretsModule.hashToken(token),
+                prefix: token.slice(0, prefixLength),
+                actingUser,
+                rotatedAt: now,
+                expiresAt,
             },
         );
 
